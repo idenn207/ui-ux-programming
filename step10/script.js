@@ -1,416 +1,431 @@
-const storageKey = 'rehear-training-plans-v1';
-const form = document.querySelector('#plan-form');
-const steps = [...document.querySelectorAll('.flow-step')];
-const progressItems = [...document.querySelectorAll('.progress-item')];
-const titleInput = document.querySelector('#presentation-title');
-const titleField = document.querySelector('#title-field');
-const titleHelp = document.querySelector('#title-help');
-const titleCount = document.querySelector('#title-count');
-const titleError = document.querySelector('#title-error');
-const nicknameInput = document.querySelector('#nickname');
-const nicknameCount = document.querySelector('#nickname-count');
-const qnaOption = document.querySelector('#qna-option');
-const qnaOptions = document.querySelector('#qna-options');
-const qnaCountInputs = [...document.querySelectorAll('input[name="qna-count"]')];
-const planList = document.querySelector('#plan-list');
-const emptyState = document.querySelector('#empty-state');
-const planCount = document.querySelector('#plan-count');
-const archiveStatus = document.querySelector('#archive-status');
-const planDialog = document.querySelector('#plan-dialog');
-const navLinks = document.querySelectorAll('.main-nav a');
-const menuToggle = document.querySelector('#menu-toggle');
-const mainNav = document.querySelector('#main-nav');
-const filterButtons = document.querySelectorAll('.filter-button');
-let currentFilter = 'all';
-const saveButton = document.querySelector('#save-plan');
-const submitStatus = document.querySelector('#submit-status');
-const forceSaveFailure = new URLSearchParams(location.search).has('save-error');
+(function () {
+  const storageKey = 'terab-applications-v1';
+  const forceSaveFailure = new URLSearchParams(location.search).has('save-error');
 
-function readPlans() {
-  try {
-    const stored = JSON.parse(localStorage.getItem(storageKey) || '[]');
-    if (!Array.isArray(stored)) return [];
-    return stored
-      .filter((plan) => plan && typeof plan.id === 'string' && typeof plan.title === 'string')
-      .map((plan) => ({
-        id: plan.id,
-        title: plan.title.slice(0, 60),
-        nickname: typeof plan.nickname === 'string' ? plan.nickname.slice(0, 10) : '',
-        duration: ['3', '5', '10'].includes(plan.duration) ? plan.duration : '5',
-        qna: plan.qna === true,
-        qnaCount: ['1', '2', '3'].includes(plan.qnaCount) ? plan.qnaCount : '2',
-        cancelled: plan.cancelled === true,
-        createdAt: typeof plan.createdAt === 'string' ? plan.createdAt : '',
-      }));
-  } catch {
-    return [];
+  const themeButton = document.querySelector('#theme-button');
+
+  function handleThemeClick() {
+    const isDark = document.body.classList.toggle('dark');
+
+    themeButton.setAttribute('aria-pressed', String(isDark));
   }
-}
+  themeButton.addEventListener('click', handleThemeClick);
 
-let plans = readPlans();
-let currentStep = 1;
+  const menuToggle = document.querySelector('#menu-toggle');
+  const mainNav = document.querySelector('#main-nav');
+  const navLinks = mainNav.querySelectorAll('a');
 
-function savePlans() {
-  try {
-    localStorage.setItem(storageKey, JSON.stringify(plans));
-    return true;
-  } catch {
-    return false;
+  function setMenuOpen(isOpen) {
+    mainNav.classList.toggle('is-open', isOpen);
+    menuToggle.textContent = isOpen ? '메뉴 닫기' : '메뉴 열기';
+    menuToggle.setAttribute('aria-expanded', String(isOpen));
   }
-}
 
-function showStep(number) {
-  currentStep = number;
-  steps.forEach((step) => {
-    step.hidden = Number(step.dataset.step) !== number;
+  menuToggle.addEventListener('click', () => {
+    setMenuOpen(!mainNav.classList.contains('is-open'));
   });
-  progressItems.forEach((item, index) => {
-    const isCurrent = index === number - 1;
-    item.classList.toggle('is-current', isCurrent);
-    item.classList.toggle('is-done', index < number - 1);
-    if (isCurrent && number <= 3) item.setAttribute('aria-current', 'step');
-    else item.removeAttribute('aria-current');
-  });
-  const heading = steps[number - 1].querySelector('h3');
-  heading.tabIndex = -1;
-  heading.focus({ preventScroll: true });
-  document.querySelector('#planner').scrollIntoView({ block: 'start', behavior: 'smooth' });
-}
-
-function showTitleError(message) {
-  titleInput.setAttribute('aria-invalid', 'true');
-  titleError.textContent = message;
-  titleField.classList.remove('is-valid');
-  titleField.classList.add('has-error');
-  return false;
-}
-
-function clearTitleError() {
-  titleInput.removeAttribute('aria-invalid');
-  titleError.textContent = '';
-  titleField.classList.remove('has-error');
-  updateTitleExperience();
-}
-
-function validateTitle() {
-  const title = titleInput.value.trim();
-
-  if (!title) {
-    return showTitleError('발표 제목을 입력해 주세요.');
-  }
-
-  if (title.length < 2) {
-    return showTitleError('발표 제목을 2자 이상 입력해 주세요.');
-  }
-
-  clearTitleError();
-  return true;
-}
-
-function updateTitleExperience() {
-  const length = titleInput.value.length;
-  const enough = titleInput.value.trim().length >= 2;
-  const invalid = titleInput.getAttribute('aria-invalid') === 'true';
-
-  titleCount.textContent = `${length} / 60자`;
-  titleField.classList.toggle('is-valid', enough && !invalid);
-
-  if (!invalid) {
-    titleHelp.textContent = enough ? '입력 조건을 충족했습니다.' : '발표를 구분할 수 있도록 2자 이상 입력해 주세요.';
-  }
-}
-
-function getFormValues() {
-  return {
-    title: titleInput.value.trim(),
-    nickname: nicknameInput.value.trim(),
-    duration: form.querySelector('input[name="duration"]:checked').value,
-    qna: qnaOption.checked,
-    qnaCount: form.querySelector('input[name="qna-count"]:checked').value,
-  };
-}
-
-function qnaText(plan) {
-  return plan.qna ? `질문 ${plan.qnaCount}개 포함` : '포함 안 함';
-}
-
-function updateSummary() {
-  const values = getFormValues();
-  document.querySelector('#summary-title').textContent = values.title;
-  document.querySelector('#summary-nickname').textContent = values.nickname || '입력 안 함';
-  document.querySelector('#summary-duration').textContent = `${values.duration}분`;
-  document.querySelector('#summary-qna').textContent = qnaText(values);
-}
-
-titleInput.addEventListener('input', () => {
-  updateTitleExperience();
-
-  if (titleInput.getAttribute('aria-invalid') === 'true') {
-    validateTitle();
-  }
-});
-
-nicknameInput.addEventListener('input', () => {
-  nicknameCount.textContent = `${nicknameInput.value.length} / 10자`;
-});
-
-function syncQnaFields() {
-  const open = qnaOption.checked;
-  qnaOption.setAttribute('aria-expanded', String(open));
-  qnaOptions.hidden = !open;
-  qnaCountInputs.forEach((input) => {
-    input.disabled = !open;
-  });
-}
-
-qnaOption.addEventListener('change', syncQnaFields);
-syncQnaFields();
-
-document.querySelector('#info-next').addEventListener('click', () => {
-  if (validateTitle()) showStep(2);
-});
-document.querySelector('#option-prev').addEventListener('click', () => showStep(1));
-document.querySelector('#option-next').addEventListener('click', () => {
-  updateSummary();
-  showStep(3);
-});
-document.querySelector('#edit-info').addEventListener('click', () => showStep(1));
-document.querySelector('#edit-options').addEventListener('click', () => showStep(2));
-
-function setSubmitState(loading, message) {
-  form.setAttribute('aria-busy', String(loading));
-  saveButton.disabled = loading;
-  saveButton.textContent = loading ? '저장하는 중…' : '계획 저장하기 →';
-  submitStatus.textContent = message;
-}
-
-function wait(milliseconds) {
-  return new Promise((resolve) => window.setTimeout(resolve, milliseconds));
-}
-
-async function persistPlan(plan) {
-  await wait(600);
-
-  if (forceSaveFailure) {
-    throw new Error('수업용 저장 실패');
-  }
-
-  plans.unshift(plan);
-  if (!savePlans()) {
-    plans.shift();
-    throw new Error('브라우저 저장 실패');
-  }
-}
-
-form.addEventListener('submit', async (event) => {
-  event.preventDefault();
-
-  if (currentStep === 1) {
-    document.querySelector('#info-next').click();
-    return;
-  }
-
-  if (currentStep !== 3) return;
-
-  if (!validateTitle()) {
-    showStep(1);
-    window.requestAnimationFrame(() => {
-      form.querySelector('[aria-invalid="true"]')?.focus();
-    });
-    return;
-  }
-
-  const data = new FormData(form);
-  const plan = {
-    id: typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`,
-    title: String(data.get('title') || '').trim(),
-    nickname: String(data.get('nickname') || '').trim(),
-    duration: String(data.get('duration') || '5'),
-    qna: data.get('qna') === 'included',
-    qnaCount: String(data.get('qna-count') || '2'),
-    cancelled: false,
-    createdAt: new Date().toISOString(),
-  };
-
-  setSubmitState(true, '훈련 계획을 저장하고 있습니다.');
-
-  try {
-    await persistPlan(plan);
-    renderPlans();
-    archiveStatus.textContent = `‘${plan.title}’ 계획을 저장했습니다.`;
-    document.querySelector('#complete-message').textContent = `‘${plan.title}’ 계획을 내 계획에서 다시 열어볼 수 있습니다.`;
-    setSubmitState(false, '훈련 계획을 저장했습니다.');
-    showStep(4);
-  } catch {
-    setSubmitState(false, '저장하지 못했습니다. 입력한 내용은 그대로 두었습니다. 다시 시도해 주세요.');
-  }
-});
-
-document.querySelector('#restart-button').addEventListener('click', () => {
-  form.reset();
-  syncQnaFields();
-
-  nicknameCount.textContent = '0 / 10자';
-  titleCount.textContent = '0 / 60자';
-  titleHelp.textContent = '발표를 구분할 수 있도록 2자 이상 입력해 주세요.';
-  titleError.textContent = '';
-
-  titleInput.removeAttribute('aria-invalid');
-  titleField.classList.remove('is-valid', 'has-error');
-  setSubmitState(false, '');
-
-  showStep(1);
-  titleInput.focus();
-});
-
-function createText(tag, className, content) {
-  const element = document.createElement(tag);
-  element.className = className;
-  element.textContent = content;
-  return element;
-}
-
-function updateCurrentNav() {
-  const currentHash = window.location.hash;
 
   navLinks.forEach((link) => {
-    const current = currentHash ? link.getAttribute('href') === currentHash : link === navLinks[0];
-
-    link.classList.toggle('is-current', current);
-
-    if (current) {
-      link.setAttribute('aria-current', 'page');
-    } else {
-      link.removeAttribute('aria-current');
-    }
+    link.addEventListener('click', () => setMenuOpen(false));
   });
-}
 
-window.addEventListener('hashchange', updateCurrentNav);
-updateCurrentNav();
+  function updateCurrentNav() {
+    const currentHash = location.hash;
+    let pageName = '서비스 소개';
 
-menuToggle.addEventListener('click', () => {
-  const isOpen = mainNav.classList.toggle('is-open');
+    navLinks.forEach((link) => {
+      const current = currentHash ? link.getAttribute('href') === currentHash : link === navLinks[0];
 
-  menuToggle.textContent = isOpen ? '메뉴 닫기' : '메뉴 열기';
-  menuToggle.setAttribute('aria-expanded', String(isOpen));
-});
-
-navLinks.forEach((link) => {
-  link.addEventListener('click', () => {
-    mainNav.classList.remove('is-open');
-    menuToggle.textContent = '메뉴 열기';
-    menuToggle.setAttribute('aria-expanded', 'false');
-  });
-});
-
-function getVisiblePlans() {
-  return plans.filter((plan) => {
-    if (currentFilter === 'all') return true;
-    if (currentFilter === 'cancelled') return plan.cancelled;
-    return !plan.cancelled;
-  });
-}
-
-function renderPlans() {
-  const visiblePlans = getVisiblePlans();
-
-  planList.replaceChildren();
-  emptyState.hidden = visiblePlans.length !== 0;
-  planList.hidden = visiblePlans.length === 0;
-
-  const emptyTitle = emptyState.querySelector('h3');
-  const emptyDescription = emptyState.querySelector('p');
-  const emptyAction = emptyState.querySelector('a');
-
-  if (visiblePlans.length === 0) {
-    const filtered = currentFilter !== 'all';
-    emptyTitle.textContent = filtered ? '선택한 상태의 계획이 없어요.' : '아직 저장한 계획이 없어요.';
-    emptyDescription.textContent = filtered ? '다른 상태를 선택해 보세요.' : '첫 발표 훈련 계획을 만들면 이곳에서 다시 볼 수 있습니다.';
-    emptyAction.hidden = filtered;
-  }
-
-  planCount.textContent = String(visiblePlans.length);
-  planCount.setAttribute('aria-label', `현재 표시 중인 계획 ${visiblePlans.length}개`);
-
-  visiblePlans.forEach((plan) => {
-    const card = document.createElement('li');
-    card.className = `plan-card${plan.cancelled ? ' is-cancelled' : ''}`;
-    const top = document.createElement('div');
-    top.className = 'plan-card-top';
-    top.append(createText('span', 'plan-state', plan.cancelled ? '취소됨' : '저장됨'));
-    const date = new Date(plan.createdAt);
-    if (!Number.isNaN(date.getTime())) {
-      top.append(createText('time', 'plan-date', new Intl.DateTimeFormat('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' }).format(date)));
-    }
-    card.append(top);
-    card.append(createText('h3', 'plan-title', plan.title));
-    card.append(createText('p', 'plan-meta', `${plan.duration}분 연습 · ${qnaText(plan)}`));
-    const actions = document.createElement('div');
-    actions.className = 'plan-actions';
-    const openButton = createText('button', 'button button-secondary', '내용 보기');
-    openButton.type = 'button';
-    openButton.dataset.action = 'open';
-    openButton.dataset.id = plan.id;
-    const toggleButton = createText('button', 'button button-text', plan.cancelled ? '취소 되돌리기' : '계획 취소하기');
-    toggleButton.type = 'button';
-    toggleButton.dataset.action = 'toggle';
-    toggleButton.dataset.id = plan.id;
-    actions.append(openButton, toggleButton);
-    card.append(actions);
-    planList.append(card);
-  });
-}
-
-filterButtons.forEach((button) => {
-  button.addEventListener('click', () => {
-    currentFilter = button.dataset.filter;
-
-    filterButtons.forEach((item) => {
-      const selected = item === button;
-      item.classList.toggle('is-active', selected);
-      item.setAttribute('aria-pressed', String(selected));
+      if (current) {
+        link.setAttribute('aria-current', 'page');
+        pageName = link.textContent.trim();
+      } else {
+        link.removeAttribute('aria-current');
+      }
     });
 
-    renderPlans();
-  });
-});
-
-planList.addEventListener('click', (event) => {
-  const button = event.target.closest('button[data-action]');
-  if (!button) return;
-  const plan = plans.find((item) => item.id === button.dataset.id);
-  if (!plan) return;
-
-  if (button.dataset.action === 'open') {
-    document.querySelector('#dialog-title').textContent = plan.title;
-    document.querySelector('#dialog-status').textContent = plan.cancelled ? '취소된 계획입니다.' : '저장된 계획입니다.';
-    document.querySelector('#dialog-nickname').textContent = plan.nickname || '입력 안 함';
-    document.querySelector('#dialog-duration').textContent = `${plan.duration}분`;
-    document.querySelector('#dialog-qna').textContent = qnaText(plan);
-    planDialog.showModal();
-    return;
+    document.title = 'TeraB | ' + pageName;
   }
 
-  const wasCancelled = plan.cancelled;
-  plan.cancelled = !wasCancelled;
-  const persisted = savePlans();
-  renderPlans();
-  archiveStatus.textContent = persisted
-    ? `‘${plan.title}’ 계획을 ${wasCancelled ? '다시 사용할 수 있습니다' : '취소했습니다'}.`
-    : '상태를 현재 화면에서 바꿨지만, 브라우저 저장 공간을 사용할 수 없어 새로고침하면 사라질 수 있습니다.';
-  const nextButton = [...planList.querySelectorAll('button[data-action="toggle"]')].find((item) => item.dataset.id === plan.id);
-  nextButton?.focus();
-});
+  window.addEventListener('hashchange', updateCurrentNav);
+  updateCurrentNav();
 
-document.querySelector('#dialog-close').addEventListener('click', () => planDialog.close());
-document.querySelector('#dialog-done').addEventListener('click', () => planDialog.close());
+  const tabs = [...document.querySelectorAll('.tab')];
 
-const themeButton = document.querySelector('#theme-button');
-themeButton.addEventListener('click', () => {
-  const dark = document.body.classList.toggle('dark');
-  themeButton.textContent = dark ? '라이트 모드' : '다크 모드';
-  themeButton.setAttribute('aria-pressed', String(dark));
-});
+  function activateTab(nextTab) {
+    tabs.forEach((tab) => {
+      const selected = tab === nextTab;
+      tab.setAttribute('aria-selected', String(selected));
+      document.querySelector('#' + tab.getAttribute('aria-controls')).hidden = !selected;
+    });
+  }
 
-renderPlans();
+  tabs.forEach((tab) => {
+    tab.addEventListener('click', () => activateTab(tab));
+  });
+
+  const agreeCheck = document.querySelector('#agreeCheck');
+  const agreeMessage = document.querySelector('#agreeMessage');
+  const startButton = document.querySelector('#startButton');
+  const recordingDialog = document.querySelector('#recording-dialog');
+  const recordingCancel = document.querySelector('#recording-cancel');
+  const recordingConfirm = document.querySelector('#recording-confirm');
+  const trainingFlow = document.querySelector('#training-flow');
+
+  function handleAgreeChange() {
+    const agreed = agreeCheck.checked;
+
+    startButton.disabled = !agreed;
+    agreeMessage.textContent = agreed ? '신청을 시작할 수 있습니다.' : '동의 후 신청을 시작할 수 있습니다.';
+    agreeMessage.classList.toggle('is-success', agreed);
+  }
+  agreeCheck.addEventListener('change', handleAgreeChange);
+
+  function revokeAgreement() {
+    agreeCheck.checked = false;
+    trainingFlow.hidden = true;
+    handleAgreeChange();
+    agreeCheck.focus();
+  }
+
+  startButton.addEventListener('click', () => {
+    if (!agreeCheck.checked) return;
+    recordingDialog.showModal();
+  });
+
+  recordingCancel.addEventListener('click', () => {
+    recordingDialog.close();
+    revokeAgreement();
+  });
+
+  recordingDialog.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    recordingDialog.close();
+    revokeAgreement();
+  });
+
+  recordingConfirm.addEventListener('click', () => {
+    recordingDialog.close();
+    trainingFlow.hidden = false;
+    showStep(1);
+  });
+
+  const form = document.querySelector('#apply-form');
+  const steps = [...form.querySelectorAll('.step')];
+  const progressItems = [...trainingFlow.querySelectorAll('.progress__item')];
+  const nameInput = document.querySelector('#storage-name');
+  const nameCount = document.querySelector('#name-count');
+  const nameError = document.querySelector('#name-error');
+  const nicknameInput = document.querySelector('#nickname');
+  const nicknameCount = document.querySelector('#nickname-count');
+  const shareOption = document.querySelector('#share-option');
+  const shareOptions = document.querySelector('#share-options');
+  const shareCountInputs = [...shareOptions.querySelectorAll('input')];
+  const saveButton = document.querySelector('#save-button');
+  const submitStatus = document.querySelector('#submit-status');
+  let currentStep = 1;
+
+  function showStep(number) {
+    currentStep = number;
+    steps.forEach((step) => {
+      step.hidden = Number(step.dataset.step) !== number;
+    });
+    progressItems.forEach((item, index) => {
+      item.classList.toggle('is-active', index === number - 1);
+    });
+
+    const heading = steps[number - 1].querySelector('h4');
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+    trainingFlow.scrollIntoView({ block: 'start' });
+  }
+
+  function validateName() {
+    const value = nameInput.value.trim();
+    let message = '';
+
+    if (!value) message = '저장 공간 이름을 입력해 주세요.';
+    else if (value.length < 2) message = '저장 공간 이름을 2자 이상 입력해 주세요.';
+
+    nameError.textContent = message;
+    if (message) nameInput.setAttribute('aria-invalid', 'true');
+    else nameInput.removeAttribute('aria-invalid');
+    return !message;
+  }
+
+  nameInput.addEventListener('input', () => {
+    nameCount.textContent = nameInput.value.length + ' / 20자';
+    if (nameInput.getAttribute('aria-invalid') === 'true') validateName();
+  });
+
+  nicknameInput.addEventListener('input', () => {
+    nicknameCount.textContent = nicknameInput.value.length + ' / 10자';
+  });
+
+  function syncShareFields() {
+    const open = shareOption.checked;
+    shareOption.setAttribute('aria-expanded', String(open));
+    shareOptions.hidden = !open;
+    shareCountInputs.forEach((input) => {
+      input.disabled = !open;
+    });
+  }
+  shareOption.addEventListener('change', syncShareFields);
+
+  function shareText(item) {
+    return item.share ? '링크 ' + item.shareCount + '개 포함' : '포함 안 함';
+  }
+
+  function getFormValues() {
+    const data = new FormData(form);
+
+    return {
+      name: String(data.get('name') || '').trim(),
+      nickname: String(data.get('nickname') || '').trim(),
+      capacity: String(data.get('capacity') || '5'),
+      share: data.get('share') === 'included',
+      shareCount: String(data.get('share-count') || '2'),
+    };
+  }
+
+  function goToInfoNext() {
+    if (validateName()) {
+      showStep(2);
+      return;
+    }
+    nameInput.focus();
+  }
+
+  document.querySelector('#info-next').addEventListener('click', goToInfoNext);
+  document.querySelector('#option-prev').addEventListener('click', () => showStep(1));
+  document.querySelector('#option-next').addEventListener('click', () => {
+    const values = getFormValues();
+    document.querySelector('#summary-name').textContent = values.name;
+    document.querySelector('#summary-nickname').textContent = values.nickname || '입력 안 함';
+    document.querySelector('#summary-capacity').textContent = values.capacity + 'TB';
+    document.querySelector('#summary-share').textContent = shareText(values);
+    showStep(3);
+  });
+  document.querySelector('#edit-info').addEventListener('click', () => showStep(1));
+  document.querySelector('#edit-options').addEventListener('click', () => showStep(2));
+
+  function setSubmitState(loading, message, type) {
+    form.setAttribute('aria-busy', String(loading));
+    saveButton.disabled = loading;
+    saveButton.textContent = loading ? '저장하는 중…' : '신청 저장하기';
+    submitStatus.textContent = message;
+    submitStatus.classList.toggle('is-error', type === 'error');
+  }
+
+  function wait(milliseconds) {
+    return new Promise((resolve) => setTimeout(resolve, milliseconds));
+  }
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+
+    if (currentStep === 1) {
+      goToInfoNext();
+      return;
+    }
+    if (currentStep !== 3 || saveButton.disabled) return;
+
+    const values = getFormValues();
+    const item = Object.assign({ id: String(Date.now()), cancelled: false }, values);
+
+    setSubmitState(true, '신청을 저장하고 있습니다.');
+    await wait(600);
+
+    if (forceSaveFailure || !saveItems([item].concat(items))) {
+      setSubmitState(false, '저장하지 못했습니다. 다시 시도해 주세요.', 'error');
+      saveButton.focus();
+      return;
+    }
+
+    items.unshift(item);
+    renderItems();
+    setSubmitState(false, '');
+    document.querySelector('#complete-message').textContent = '‘' + item.name + '’ 신청은 내 신청에서 다시 볼 수 있습니다.';
+    showStep(4);
+  });
+
+  document.querySelector('#restart-button').addEventListener('click', () => {
+    form.reset();
+    syncShareFields();
+    nameCount.textContent = '0 / 20자';
+    nicknameCount.textContent = '0 / 10자';
+    nameError.textContent = '';
+    nameInput.removeAttribute('aria-invalid');
+    showStep(1);
+    nameInput.focus();
+  });
+
+  const planList = document.querySelector('#plan-list');
+  const emptyState = document.querySelector('#empty-state');
+  const emptyTitle = emptyState.querySelector('h3');
+  const emptyAction = emptyState.querySelector('a');
+  const planCount = document.querySelector('#plan-count');
+  const archiveStatus = document.querySelector('#archive-status');
+  const filterButtons = document.querySelectorAll('.filter-button');
+  const planDialog = document.querySelector('#plan-dialog');
+  let currentFilter = 'all';
+
+  function readItems() {
+    try {
+      const stored = JSON.parse(localStorage.getItem(storageKey) || '[]');
+      if (!Array.isArray(stored)) return [];
+      return stored.filter((item) => item && typeof item.id === 'string' && typeof item.name === 'string');
+    } catch {
+      return [];
+    }
+  }
+
+  function saveItems(nextItems) {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(nextItems));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  let items = readItems();
+
+  function getVisibleItems() {
+    return items.filter((item) => {
+      if (currentFilter === 'all') return true;
+      if (currentFilter === 'cancelled') return item.cancelled;
+      return !item.cancelled;
+    });
+  }
+
+  function createText(tag, className, content) {
+    const element = document.createElement(tag);
+    element.className = className;
+    element.textContent = content;
+    return element;
+  }
+
+  function createActionButton(text, action, item) {
+    const button = createText('button', 'button-secondary', text);
+    button.type = 'button';
+    button.dataset.action = action;
+    button.dataset.id = item.id;
+    return button;
+  }
+
+  function renderItems() {
+    const visibleItems = getVisibleItems();
+    const filtered = currentFilter !== 'all';
+
+    planList.replaceChildren();
+    planList.hidden = visibleItems.length === 0;
+    emptyState.hidden = visibleItems.length !== 0;
+    emptyTitle.textContent = filtered ? '선택한 상태의 신청이 없습니다.' : '아직 저장한 신청이 없습니다.';
+    emptyAction.textContent = filtered ? '전체 보기' : '신청하러 가기';
+    emptyAction.href = filtered ? '#archive' : '#apply';
+    planCount.textContent = String(visibleItems.length);
+
+    visibleItems.forEach((item) => {
+      const card = document.createElement('li');
+      card.className = 'card plan-card' + (item.cancelled ? ' is-cancelled' : '');
+      card.append(createText('span', 'plan-state', item.cancelled ? '취소됨' : '사용 중'));
+      card.append(createText('h3', '', item.name));
+      card.append(createText('p', '', item.capacity + 'TB · 공유 ' + shareText(item)));
+
+      const actions = document.createElement('div');
+      actions.className = 'plan-actions';
+      actions.append(
+        createActionButton('내용 보기', 'open', item),
+        createActionButton(item.cancelled ? '취소 되돌리기' : '신청 취소하기', 'toggle', item),
+      );
+      card.append(actions);
+      planList.append(card);
+    });
+  }
+
+  filterButtons.forEach((button) => {
+    button.addEventListener('click', () => {
+      currentFilter = button.dataset.filter;
+      filterButtons.forEach((item) => {
+        item.classList.toggle('is-active', item === button);
+        item.setAttribute('aria-pressed', String(item === button));
+      });
+      renderItems();
+      archiveStatus.className = 'status-message';
+      archiveStatus.textContent = button.textContent.trim() + ' 신청 ' + getVisibleItems().length + '건';
+    });
+  });
+
+  emptyAction.addEventListener('click', (event) => {
+    if (currentFilter === 'all') return;
+    event.preventDefault();
+    const allButton = document.querySelector('[data-filter="all"]');
+    allButton.click();
+    allButton.focus();
+  });
+
+  planList.addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-action]');
+    if (!button) return;
+    const item = items.find((entry) => entry.id === button.dataset.id);
+    if (!item) return;
+
+    if (button.dataset.action === 'open') {
+      document.querySelector('#dialog-title').textContent = item.name;
+      document.querySelector('#dialog-status').textContent = item.cancelled ? '취소된 신청입니다.' : '사용 중인 신청입니다.';
+      document.querySelector('#dialog-nickname').textContent = item.nickname || '입력 안 함';
+      document.querySelector('#dialog-capacity').textContent = item.capacity + 'TB';
+      document.querySelector('#dialog-share').textContent = shareText(item);
+      planDialog.showModal();
+      return;
+    }
+
+    item.cancelled = !item.cancelled;
+    const persisted = saveItems(items);
+    renderItems();
+    archiveStatus.className = 'status-message ' + (persisted ? 'is-success' : 'is-error');
+    archiveStatus.textContent = persisted
+      ? '‘' + item.name + '’ 신청을 ' + (item.cancelled ? '취소했습니다.' : '되돌렸습니다.')
+      : '저장하지 못해 새로고침하면 변경이 사라집니다.';
+
+    const nextButton = planList.querySelector('button[data-action="toggle"][data-id="' + item.id + '"]');
+    (nextButton || document.querySelector('.filter-button[aria-pressed="true"]')).focus();
+  });
+
+  document.querySelector('#dialog-close').addEventListener('click', () => planDialog.close());
+  document.querySelector('#dialog-done').addEventListener('click', () => planDialog.close());
+
+  renderItems();
+
+  const subscribeForm = document.querySelector('#subscribe-form');
+  const emailInput = document.querySelector('#email');
+  const subscribeButton = document.querySelector('#subscribeButton');
+  const subscribeMessage = document.querySelector('#subscribeMessage');
+
+  function handleSubscribe(event) {
+    event.preventDefault();
+
+    const subscriberEmail = emailInput.value.trim();
+    let error = '';
+
+    if (subscriberEmail === '') error = '이메일을 입력해 주세요.';
+    else if (emailInput.validity.typeMismatch) error = '이메일 형식이 맞지 않습니다. 예: name@example.com';
+
+    if (error) {
+      emailInput.setAttribute('aria-invalid', 'true');
+      subscribeMessage.className = 'status-message is-error';
+      subscribeMessage.textContent = error;
+      emailInput.focus();
+      return;
+    }
+
+    emailInput.removeAttribute('aria-invalid');
+    subscribeMessage.className = 'status-message is-success';
+    subscribeMessage.textContent = subscriberEmail + '로 문의가 접수되었습니다.';
+    subscribeButton.textContent = '문의 완료';
+    subscribeButton.disabled = true;
+  }
+
+  subscribeForm.addEventListener('submit', handleSubscribe);
+})();
