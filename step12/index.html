@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="./style.css" />
+  <title>TeraB | 서비스 소개</title>
+</head>
+
+<body>
+  <a class="skip-link" href="#main">본문 바로가기</a>
+
+  <header id="top" class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#top">TeraB</a>
+      <button id="menu-toggle" class="menu-toggle" type="button" aria-controls="main-nav" aria-expanded="false">
+        메뉴 열기
+      </button>
+      <nav id="main-nav" class="main-nav" aria-label="주요 메뉴">
+        <a href="#about">서비스 소개</a>
+        <a href="#apply">신청하기</a>
+        <a href="#faq">자주 묻는 질문</a>
+        <a href="#archive">내 신청</a>
+        <a href="#subscribe">도입 문의</a>
+      </nav>
+      <button id="theme-button" class="theme-button" type="button" aria-pressed="false">다크 모드</button>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section id="about" aria-labelledby="about-title">
+      <h1 id="about-title">내 NAS가 곧 내 클라우드</h1>
+      <p>
+        TeraB는 집에 있는 NAS에 직접 설치해서 쓰는 파일 관리 서비스입니다.
+        파일과 폴더를 정리하고, 저장 공간을 나눠 쓰고, 가족이나 친구와 링크로 공유할 수 있습니다.
+      </p>
+      <img src="./assets/images/service-login.png" width="1216" height="959"
+        alt="TeraB 로그인 화면. 협곡 사진 배경 위에 사용자 이름 입력칸과 화살표 모양 로그인 버튼이 있는 카드가 놓여 있습니다.">
+    </section>
+
+    <section id="features" aria-labelledby="features-title">
+      <h2 id="features-title">주요 기능</h2>
+
+      <div class="tabs" role="tablist" aria-label="주요 기능">
+        <button id="tab-file-storage" class="tab" type="button" role="tab" aria-selected="true"
+          aria-controls="feature-file-storage">파일 보관</button>
+        <button id="tab-share-link" class="tab" type="button" role="tab" aria-selected="false" tabindex="-1"
+          aria-controls="feature-share-link">링크 공유</button>
+        <button id="tab-manage-storage" class="tab" type="button" role="tab" aria-selected="false" tabindex="-1"
+          aria-controls="feature-manage-storage">저장 공간 관리</button>
+      </div>
+
+      <div id="feature-file-storage" class="panel" role="tabpanel" tabindex="0" aria-labelledby="tab-file-storage">
+        <h3>파일 보관</h3>
+        <p>끌어다 놓기만 하면 업로드됩니다. 폴더로 정리하고 이름으로 찾습니다.</p>
+      </div>
+      <div id="feature-share-link" class="panel" role="tabpanel" tabindex="0" aria-labelledby="tab-share-link" hidden>
+        <h3>링크 공유</h3>
+        <p>로그인 없이 열리는 공유 링크를 만듭니다. 만료일과 비밀번호를 걸 수 있습니다.</p>
+      </div>
+      <div id="feature-manage-storage" class="panel" role="tabpanel" tabindex="0" aria-labelledby="tab-manage-storage"
+        hidden>
+        <h3>저장 공간 관리</h3>
+        <p>사용자별 저장 공간을 나누고 사용량을 확인합니다. 지운 파일은 휴지통에서 되살립니다.</p>
+      </div>
+    </section>
+
+    <section id="apply" aria-labelledby="apply-title">
+      <h2 id="apply-title">TeraB 신청하기</h2>
+
+      <div class="card agree-card">
+        <label class="check-row" for="agreeCheck">
+          <input type="checkbox" id="agreeCheck" aria-describedby="agreeMessage" />
+          <span>TeraB 서비스 이용을 위한 개인정보 수집에 동의합니다. <span class="required">(필수)</span></span>
+        </label>
+        <p id="agreeMessage" class="field-error" role="alert"></p>
+        <button id="startButton" type="button">TeraB 신청 시작하기</button>
+      </div>
+
+      <section id="training-flow" class="card training-flow" aria-labelledby="flow-title" hidden>
+        <h3 id="flow-title">신청 설정</h3>
+        <ol class="progress" aria-label="설정 진행 단계">
+          <li class="progress__item is-active" aria-current="step">1. 정보</li>
+          <li class="progress__item">2. 옵션</li>
+          <li class="progress__item">3. 확인</li>
+        </ol>
+
+        <form id="apply-form" novalidate>
+          <div class="step" data-step="1">
+            <h4>신청 정보를 입력해 주세요.</h4>
+            <div class="step-fields">
+            <div class="field">
+              <label for="storage-name">저장 공간 이름 <span class="required">(필수)</span></label>
+              <input id="storage-name" name="name" type="text" minlength="2" maxlength="20" required
+                placeholder="예: 우리집 NAS 보관함" aria-describedby="name-count name-error" />
+              <p id="name-count" class="field-help">0 / 20자</p>
+              <p id="name-error" class="field-error" role="alert"></p>
+            </div>
+            <div class="field">
+              <label for="nickname">신청자 이름 <span class="optional">(선택)</span></label>
+              <input id="nickname" name="nickname" type="text" maxlength="10" placeholder="예: 민지"
+                aria-describedby="nickname-count" />
+              <p id="nickname-count" class="field-help">0 / 10자</p>
+            </div>
+            </div>
+            <div class="step-actions step-actions--end">
+              <button id="info-next" type="button">이용 옵션 선택하기</button>
+            </div>
+          </div>
+
+          <div class="step" data-step="2" hidden>
+            <h4>이용 옵션을 선택해 주세요.</h4>
+            <div class="step-fields">
+            <fieldset class="field">
+              <legend>저장 용량</legend>
+              <div class="choice-row">
+                <label class="choice"><input type="radio" name="capacity" value="1" /> 1TB</label>
+                <label class="choice"><input type="radio" name="capacity" value="5" checked /> 5TB</label>
+                <label class="choice"><input type="radio" name="capacity" value="10" /> 10TB</label>
+              </div>
+            </fieldset>
+            <div class="field">
+              <label class="check-row" for="share-option">
+                <input type="checkbox" id="share-option" name="share" value="included" aria-controls="share-options" />
+                <span>링크 공유 포함</span>
+              </label>
+              <fieldset id="share-options" class="sub-options" hidden>
+                <legend>동시 공유 링크 수</legend>
+                <div class="choice-row">
+                  <label class="choice"><input type="radio" name="share-count" value="1" disabled /> 1개</label>
+                  <label class="choice"><input type="radio" name="share-count" value="2" checked disabled /> 2개</label>
+                  <label class="choice"><input type="radio" name="share-count" value="3" disabled /> 3개</label>
+                </div>
+              </fieldset>
+            </div>
+            </div>
+            <div class="step-actions">
+              <button id="option-prev" class="button-secondary" type="button">이전 단계로</button>
+              <button id="option-next" type="button">내용 확인하기</button>
+            </div>
+          </div>
+
+          <div class="step" data-step="3" hidden>
+            <h4>입력한 내용을 확인해 주세요.</h4>
+            <dl class="summary-list">
+              <div><dt>저장 공간 이름</dt><dd id="summary-name"></dd></div>
+              <div><dt>신청자</dt><dd id="summary-nickname"></dd></div>
+              <div><dt>저장 용량</dt><dd id="summary-capacity"></dd></div>
+              <div><dt>링크 공유</dt><dd id="summary-share"></dd></div>
+            </dl>
+            <div class="step-actions">
+              <button id="edit-info" class="button-secondary" type="button">정보 수정하기</button>
+              <button id="edit-options" class="button-secondary" type="button">옵션 수정하기</button>
+              <button id="save-button" type="submit">신청 저장하기</button>
+            </div>
+            <p id="submit-status" class="status-message" role="status"></p>
+          </div>
+
+          <div class="step" data-step="4" hidden>
+            <h4>TeraB 신청을 저장했습니다.</h4>
+            <p id="complete-message"></p>
+            <div class="step-actions">
+              <a class="button-link" href="#archive">내 신청 보기</a>
+              <button id="restart-button" class="button-secondary" type="button">새로 신청하기</button>
+            </div>
+          </div>
+        </form>
+      </section>
+    </section>
+
+    <section id="faq" aria-labelledby="faq-title">
+      <h2 id="faq-title">자주 묻는 질문</h2>
+
+      <div class="accordion">
+        <div class="accordion__item">
+          <h3 class="accordion__heading">
+            <button id="faq-button-1" class="accordion__button" type="button" aria-expanded="false"
+              aria-controls="faq-panel-1">파일은 어디에 저장되나요?</button>
+          </h3>
+          <div id="faq-panel-1" class="accordion__panel" role="region" aria-labelledby="faq-button-1" hidden>
+            <p>외부 클라우드가 아니라 집에 있는 내 NAS에 저장됩니다.</p>
+          </div>
+        </div>
+        <div class="accordion__item">
+          <h3 class="accordion__heading">
+            <button id="faq-button-2" class="accordion__button" type="button" aria-expanded="false"
+              aria-controls="faq-panel-2">저장 용량은 나중에 바꿀 수 있나요?</button>
+          </h3>
+          <div id="faq-panel-2" class="accordion__panel" role="region" aria-labelledby="faq-button-2" hidden>
+            <p>신청 확인 단계에서 '옵션 수정하기'를 눌러 1TB, 5TB, 10TB 중에서 다시 고를 수 있습니다.</p>
+          </div>
+        </div>
+        <div class="accordion__item">
+          <h3 class="accordion__heading">
+            <button id="faq-button-3" class="accordion__button" type="button" aria-expanded="false"
+              aria-controls="faq-panel-3">공유 링크는 몇 개까지 만들 수 있나요?</button>
+          </h3>
+          <div id="faq-panel-3" class="accordion__panel" role="region" aria-labelledby="faq-button-3" hidden>
+            <p>링크 공유를 포함하면 동시에 쓸 링크 수를 1개, 2개, 3개 중에서 고릅니다.</p>
+          </div>
+        </div>
+        <div class="accordion__item">
+          <h3 class="accordion__heading">
+            <button id="faq-button-4" class="accordion__button" type="button" aria-expanded="false"
+              aria-controls="faq-panel-4">신청을 취소하면 다시 되돌릴 수 있나요?</button>
+          </h3>
+          <div id="faq-panel-4" class="accordion__panel" role="region" aria-labelledby="faq-button-4" hidden>
+            <p>내 신청에서 '취소 되돌리기'를 누르면 다시 사용 중으로 바뀝니다.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="archive" aria-labelledby="archive-title">
+      <h2 id="archive-title">내 신청 <span id="plan-count" class="count-badge">0</span></h2>
+
+      <div class="filters" role="group" aria-label="신청 표시 범위">
+        <button class="filter-button is-active" type="button" data-filter="all" aria-pressed="true">전체</button>
+        <button class="filter-button" type="button" data-filter="active" aria-pressed="false">사용 중</button>
+        <button class="filter-button" type="button" data-filter="cancelled" aria-pressed="false">취소됨</button>
+      </div>
+      <p id="archive-status" class="status-message" role="status"></p>
+
+      <div id="empty-state" class="card empty-state">
+        <h3>아직 저장한 신청이 없습니다.</h3>
+        <a class="button-link" href="#apply">신청하러 가기</a>
+      </div>
+      <ul id="plan-list" class="plan-list" aria-label="저장한 신청 목록" hidden></ul>
+    </section>
+
+    <section id="subscribe" class="card subscribe-card" aria-labelledby="subscribe-title">
+      <h2 id="subscribe-title">도입 문의</h2>
+
+      <form id="subscribe-form" novalidate>
+        <label for="email">이메일</label>
+        <div class="subscribe-row">
+          <input type="email" id="email" name="email" placeholder="name@example.com" autocomplete="email" required
+            aria-describedby="subscribeMessage">
+          <button id="subscribeButton" type="submit">문의하기</button>
+        </div>
+      </form>
+      <p id="subscribeMessage" class="status-message" role="status"></p>
+    </section>
+  </main>
+
+  <dialog id="recording-dialog" class="modal" aria-labelledby="recording-title" aria-describedby="recording-description">
+    <h2 id="recording-title">개인정보 수집 안내</h2>
+    <p id="recording-description">입력한 정보는 TeraB 신청 안내에만 사용됩니다.</p>
+    <div class="dialog-actions">
+      <button id="recording-cancel" class="button-secondary" type="button">돌아가기</button>
+      <button id="recording-confirm" type="button">동의하고 신청 시작하기</button>
+    </div>
+  </dialog>
+
+  <dialog id="plan-dialog" class="modal" aria-labelledby="dialog-title">
+    <div class="dialog-top">
+      <h2 id="dialog-title"></h2>
+      <button id="dialog-close" class="icon-button" type="button" aria-label="신청 상세 닫기" data-modal-close>×</button>
+    </div>
+    <p id="dialog-status"></p>
+    <dl class="summary-list">
+      <div><dt>신청자</dt><dd id="dialog-nickname"></dd></div>
+      <div><dt>저장 용량</dt><dd id="dialog-capacity"></dd></div>
+      <div><dt>링크 공유</dt><dd id="dialog-share"></dd></div>
+    </dl>
+    <div class="dialog-actions">
+      <button id="dialog-done" type="button" data-modal-close>닫기</button>
+    </div>
+  </dialog>
+
+  <footer>
+    <p>© 2026 TeraB</p>
+  </footer>
+
+  <script src="./script.js"></script>
+</body>
+
+</html>
